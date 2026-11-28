@@ -5,10 +5,39 @@
  */
 #include "st_sensor_manager.h"
 
+#include <cmath>
+
 namespace LBR
 {
 namespace Stmh7
 {
+namespace
+{
+
+constexpr double kReferencePressurePa{101325.0};
+constexpr double kAltitudeExponent{1.0 / 5.255};
+
+double pressure_to_altitude(const double pressure_pa)
+{
+    return 44330.0 * (1.0 - std::pow(pressure_pa / kReferencePressurePa,
+                                     kAltitudeExponent));
+}
+
+double vertical_acceleration(const Bno055Data& imu)
+{
+    const double ax = imu.linear_accel.x;
+    const double ay = imu.linear_accel.y;
+    const double az = imu.linear_accel.z;
+    const double qw = imu.quat.w;
+    const double qx = imu.quat.x;
+    const double qy = imu.quat.y;
+    const double qz = imu.quat.z;
+
+    return 2.0 * ax * (qx * qz - qw * qy) + 2.0 * ay * (qy * qz + qw * qx) +
+           az * (1.0 - 2.0 * (qx * qx + qy * qy));
+}
+
+}  // namespace
 
 HwSensorMgr::HwSensorMgr(const StSensorMgrParams& params_)
     : sensors{params_.sensors},
@@ -20,7 +49,8 @@ HwSensorMgr::HwSensorMgr(const StSensorMgrParams& params_)
 
 bool HwSensorMgr::start()
 {
-    if (sample_period.count() <= 0)
+    running = false;
+    if (sample_period.count() <= 0 || ekf == nullptr)
     {
         return false;
     }
@@ -58,20 +88,15 @@ bool HwSensorMgr::period_elapsed()
 
 bool HwSensorMgr::update(RawSensorData& out)
 {
-    bool any_ok = false;  // Tracks if at least one sensor read was successful
+    // Read raw data from the sensors and update validity flags
+    imu_valid =
+        sensors.bno055 != nullptr && sensors.bno055->read_all(raw_data.imu);
+    baro_valid =
+        sensors.ms561101 != nullptr &&
+        sensors.ms561101->read_all(raw_data.baro.press, raw_data.baro.temp);
 
-    if (sensors.bno055 && sensors.bno055->read_all(raw_data.imu))
-    {
-        any_ok = true;
-    }
-
-    if (sensors.ms561101 &&
-        sensors.ms561101->read_all(raw_data.baro.press, raw_data.baro.temp))
-    {
-        any_ok = true;
-    }
-
-    if (!any_ok)
+    // If both sensors are invalid, the update will fail
+    if (!imu_valid && !baro_valid)
     {
         return false;
     }
@@ -81,11 +106,36 @@ bool HwSensorMgr::update(RawSensorData& out)
     return true;
 }
 
-FilteredSensorData HwSensorMgr::filter_data(RawSensorData raw_data)
+FilteredSensorData HwSensorMgr::filter_data(const RawSensorData& raw_data)
 {
-    // Pass raw data through the EKF instance to get filtered data
-    // filtered_data = ekf.filter(raw_data);
-    // if needed, pack the output of the ekf into the filtered data structure depending on what the ekf type returns
+    // If any sensor is invalid or the EKF is not initialized, return the last filtered data
+    if (!imu_valid || !baro_valid || ekf == nullptr)
+    {
+        return filtered_data;
+    }
+
+    // Measurement vector for the EKF: [altitude in meters, vertical acceleration in m/s^2]
+    Eigen::Matrix<double, 2, 1> measurement;
+    measurement << pressure_to_altitude(raw_data.baro.press),
+        vertical_acceleration(raw_data.imu);
+
+    // Elapsed time since the last EKF update in seconds
+    const double dt_seconds =
+        std::chrono::duration<double>(sample_period).count();
+
+    // If the EKF prediction or update fails, return the last filtered data
+    if (!ekf->predict(dt_seconds) || !ekf->update(measurement))
+    {
+        return filtered_data;
+    }
+
+    // Extract the EKF state and update the filtered data structure
+    const Eigen::Matrix<double, 3, 1>& state = ekf->get_state();
+    filtered_data = {
+        .position = state(0),
+        .velocity = state(1),
+        .acceleration = state(2),
+    };
     filtered_buffer.write(filtered_data);
     return filtered_data;
 }

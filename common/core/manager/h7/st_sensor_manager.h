@@ -5,6 +5,7 @@
  */
 
 #pragma once
+#include "kalman.h"
 #include "sensor_manager.h"
 #include "seqlock.h"
 #include "timebase.h"
@@ -14,7 +15,6 @@
 
 namespace LBR
 {
-class Ekf;
 namespace Stmh7
 {
 
@@ -32,7 +32,7 @@ struct StSensorMgrParams
 {
     Timebase& timebase;
     StSensorMgrSensors sensors;
-    Ekf* ekf;
+    EKF* ekf;
     std::chrono::microseconds sample_period;  // Sensor poll period
 };
 
@@ -69,7 +69,7 @@ public:
      * @param raw_data The raw sensor data to filter
      * @return The filtered sensor data struct returned by the EKF
      */
-    FilteredSensorData filter_data(RawSensorData raw_data) override;
+    FilteredSensorData filter_data(const RawSensorData& raw_data) override;
 
     /**
      * @brief Copy out the latest raw sensor data published by update(); safe to call from any consumer
@@ -92,10 +92,12 @@ private:
     FilteredSensorData filtered_data;
     StSensorMgrSensors sensors;
     Timebase& timebase;
-    Ekf* ekf;
+    EKF* ekf;
     std::chrono::microseconds sample_period;
     uint64_t last_sample_us{0};
     bool running{false};
+    bool imu_valid{false};
+    bool baro_valid{false};
 };
 
 }  // namespace Stmh7

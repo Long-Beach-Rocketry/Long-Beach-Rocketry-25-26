@@ -8,7 +8,6 @@
 
 #include "bno055_imu.h"
 #include "ms561101.h"
-// #include "ekf.h"
 
 namespace LBR
 {
@@ -36,8 +35,9 @@ struct RawSensorData
  */
 struct FilteredSensorData
 {
-    // Ekf ekf;    // the filtered data the EKF will carry when it finishes through
-    // (may need to pack it into this struct if it returns individual values)
+    double position;      // meters
+    double velocity;      // meters per second
+    double acceleration;  // meters per second squared
 };
 
 }  // namespace LBR

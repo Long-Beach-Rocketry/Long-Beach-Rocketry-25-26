@@ -50,8 +50,6 @@ int main(void)
             // Consumers pull the latest snapshots from the manager
             hw.sensor_mgr.get_raw(raw);
             hw.sensor_mgr.get_filtered(filtered);
-            (void)
-                filtered;  // Suppress unused variable warning until filtered data is printed
 
             printf("RAW  t=%llu us\n",
                    static_cast<unsigned long long>(hw.timebase.uptime_us()));
@@ -69,7 +67,8 @@ int main(void)
                    raw.baro.temp);
 
             printf("FILTERED\n");
-            // TODO: print filtered.ekf fields once Ekf's output is defined
+            printf("  position=%f m, velocity=%f m/s, acceleration=%f m/s²\n",
+                   filtered.position, filtered.velocity, filtered.acceleration);
         }
     }
 

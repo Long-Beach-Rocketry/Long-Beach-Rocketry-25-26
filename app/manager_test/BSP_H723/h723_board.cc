@@ -1,6 +1,6 @@
 #include <chrono>
+#include <cmath>
 #include <cstdint>
-// #include "bmp390.h"
 #include "bno055_imu.h"
 #include "board.h"
 #include "delay.h"
@@ -29,6 +29,32 @@ static constexpr std::chrono::microseconds kSamplePeriod{10'000};
 static constexpr uint32_t kTimingR{0x20303E5D};
 // Default APB1 timer input frequency on HSI (64 MHz)
 static constexpr uint32_t kTim3ClkHz{64'000'000};
+
+EKF create_filter()
+{
+    KalmanMatrix model;
+    model.F.setIdentity();
+    model.H << 1, 0, 0, 0, 0, 1;
+
+    constexpr double alpha{0.02};
+    model.Q.setZero();
+    model.Q.diagonal() << 2.1e-2 * std::pow(alpha, 4),
+        1.35e-4 * std::pow(alpha, 2), 1.6e-1 * alpha;
+
+    model.R.setZero();
+    model.R.diagonal() << 0.2, 0.03;
+
+    KalmanParams params;
+    params.x.setZero();
+    params.x_predict = params.x;
+    params.P.setZero();
+    params.P.diagonal() << 0.2, 0.01, 0.002;
+    params.P_predict = params.P;
+
+    EKF filter{model};
+    filter.init(params);
+    return filter;
+}
 
 // Clock config (Sysclk = 64 MHz HSI, AHB = 64 MHz, APB1..4 = 64 MHz)
 Stmh7::ClockParams clock_params{
@@ -85,10 +111,12 @@ const Stmh7::StSensorMgrSensors sensor_mgr_sensors{
     .ms561101 = &ms561101,
 };
 
+EKF ekf{create_filter()};
+
 const Stmh7::StSensorMgrParams sensor_mgr_params{
     .timebase = timebase,
     .sensors = sensor_mgr_sensors,
-    .ekf = nullptr,  // TODO: no EKF instance yet, add once implemented
+    .ekf = &ekf,
     .sample_period = kSamplePeriod,
 };
 

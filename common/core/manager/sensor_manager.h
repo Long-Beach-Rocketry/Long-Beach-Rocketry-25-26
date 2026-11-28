@@ -40,7 +40,7 @@ public:
      * @param raw_data The raw sensor data to filter
      * @return The filtered sensor data struct
      */
-    virtual FilteredSensorData filter_data(RawSensorData raw_data) = 0;
+    virtual FilteredSensorData filter_data(const RawSensorData& raw_data) = 0;
 
     /**
      * @brief Copy out the latest raw sensor data published by update(); safe to call from any consumer
