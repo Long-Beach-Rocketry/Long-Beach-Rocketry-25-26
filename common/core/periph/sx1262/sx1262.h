@@ -38,7 +38,8 @@ struct Sx1262Settings
 
     // ON forces LDRO; OFF still enables it automatically when symbol time
     // is equal to or greater than 16.38 ms.
-    LoRaLowDataRateOptimize low_data_rate_optimize = LoRaLowDataRateOptimize::OFF;
+    LoRaLowDataRateOptimize low_data_rate_optimize =
+        LoRaLowDataRateOptimize::OFF;
 
     // Datasheet default. 8 is the practical minimum. Do not use 65535.
     uint16_t preamble_symbols = 12;
