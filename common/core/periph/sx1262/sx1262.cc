@@ -270,11 +270,6 @@ ImageCal image_cal_for(uint32_t frequency_hz)
 
 namespace LBR
 {
-/**
- * @brief Create a driver using the supplied settings and hardware interfaces.
- * @param params_ Settings and references to SPI, chip select, reset, and BUSY.
- * @note The referenced hardware interfaces must outlive the driver.
- */
 Sx1262::Sx1262(Sx1262Params& params_)
     : settings{params_.settings},
       spi{params_.spi},
@@ -285,12 +280,6 @@ Sx1262::Sx1262(Sx1262Params& params_)
 {
 }
 
-/**
- * @brief Reset the radio, apply the settings, and check its standby status.
- * @return true if initialization completes and the radio reports STDBY_RC;
- *         false if settings, reset, communication, or the status check fails.
- * @note Requires a running millisecond tick for reset delays and BUSY polling.
- */
 bool Sx1262::init()
 {
     initialized = false;
@@ -324,24 +313,6 @@ bool Sx1262::init()
     return true;
 }
 
-/**
- * @brief Send one LoRa packet and block until completion or failure.
- *
- * Enters standby, sets the packet length and IRQ mask, writes the payload,
- * starts TX, and polls for TxDone or Timeout. A 20-second host guard also
- * limits the polling loop when the millisecond tick is running.
- *
- * SX1262 Datasheet:
- * - Section 15.2 LoRa Packet Transmission
- * - Table 13-51 SetPacketParams
- * - Table 13-26 WriteBuffer
- * - Table 13-6 SetTx
- *
- * @param tx_buf Payload of 1 to 255 bytes.
- * @return true if TxDone is observed without Timeout; false for invalid
- *         length, a communication failure, or a radio/host timeout.
- * @pre init() has completed successfully.
- */
 bool Sx1262::transmit(const std::span<const uint8_t>& tx_buf)
 {
     // The SX1262 packet length field permits a maximum of 255 bytes.
@@ -439,27 +410,6 @@ bool Sx1262::transmit(const std::span<const uint8_t>& tx_buf)
     return (irq & kIrqTxDone) != 0 && (irq & kIrqTimeout) == 0;
 }
 
-/**
- * @brief Receive one LoRa packet into the supplied buffer.
- *
- * Enters standby, starts RX, and polls for an RX event. For a valid packet,
- * reads its length and starting offset before copying it without truncation.
- * In implicit-header mode, the buffer size is the expected packet length.
- * A 20-second host guard limits polling when the millisecond tick is running.
- *
- * SX1262 Datasheet:
- * - Section 15.3 LoRa Packet Reception
- * - Table 13-8 SetRx
- * - Table 13-27 ReadBuffer
- * - Table 13-79 GetRxBufferStatus
- *
- * @param[out] rx_buf Destination for the payload; must not be empty.
- * @return Number of bytes copied, or 0 for an empty/oversized packet,
- *         timeout, header or CRC error, invalid buffer, or communication
- *         failure. A zero-length payload is therefore not distinguishable
- *         from an error.
- * @pre init() has completed successfully.
- */
 std::size_t Sx1262::receive(const std::span<uint8_t>& rx_buf)
 {
     // ReadBuffer cannot invent a length. An empty caller buffer cannot
@@ -617,23 +567,13 @@ std::size_t Sx1262::receive(const std::span<uint8_t>& rx_buf)
     return payload_copied ? payload_len : 0;
 }
 
-/**
- * @brief Validate and store new settings, applying them if initialized.
- *
- * A failed application marks the driver uninitialized; call init() to retry.
- * If the driver is not initialized, the settings are stored for the next
- * init() without communicating with the radio.
- *
- * @param new_settings Replacement settings.
- * @return true if the settings pass validation and any application succeeds;
- *         false otherwise.
- */
 bool Sx1262::set_settings(Sx1262Settings new_settings)
 {
     if (!settings_ok(new_settings))
     {
         return false;
     }
+    const Sx1262Settings old_settings = settings;
     settings = new_settings;
     if (!initialized)
     {
@@ -641,6 +581,7 @@ bool Sx1262::set_settings(Sx1262Settings new_settings)
     }
     if (!configure() || !in_standby_rc())
     {
+        settings = old_settings;
         initialized = false;
         return false;
     }
@@ -648,11 +589,6 @@ bool Sx1262::set_settings(Sx1262Settings new_settings)
     return true;
 }
 
-/**
- * @brief Wait until the radio's BUSY pin goes low.
- * @return true when the radio is ready, or false after the host BUSY timeout.
- * @note The millisecond tick must advance for the timeout to expire.
- */
 bool Sx1262::wait_busy()
 {
     // BUSY high means the previous command is still executing. The host
@@ -670,12 +606,6 @@ bool Sx1262::wait_busy()
     return true;
 }
 
-/**
- * @brief Send a complete command frame under one chip-select assertion.
- * @param command Opcode followed by its command parameters.
- * @return true if the nonempty frame was written; false on BUSY timeout or
- *         SPI failure. This does not independently check radio command status.
- */
 bool Sx1262::write_command(std::span<uint8_t> command)
 {
     if (command.empty() || !wait_busy())
@@ -689,17 +619,6 @@ bool Sx1262::write_command(std::span<uint8_t> command)
     return written;
 }
 
-/**
- * @brief Send a read opcode and collect its status and response bytes.
- *
- * Chip select remains asserted across the SPI write and read. The first
- * response byte is the status byte; subsequent bytes are command data.
- *
- * @param command Read-command opcode.
- * @param[out] response Nonempty buffer for status and command data.
- * @return true if the SPI operations succeed; false for an empty buffer,
- *         BUSY timeout, or SPI failure. The caller interprets the status.
- */
 bool Sx1262::read_command(uint8_t command, std::span<uint8_t> response)
 {
     // Read-command format: opcode, then clocks that shift out the status
@@ -718,13 +637,6 @@ bool Sx1262::read_command(uint8_t command, std::span<uint8_t> response)
     return written && read_ok;
 }
 
-/**
- * @brief Write one to eight consecutive radio registers.
- * @param address Address of the first register.
- * @param data Register bytes to write.
- * @return true if the SPI frame is written; false on invalid length,
- *         BUSY timeout, or SPI failure.
- */
 bool Sx1262::write_register(uint16_t address, std::span<const uint8_t> data)
 {
     if (data.empty() || data.size() > 8 || !wait_busy())
@@ -747,12 +659,6 @@ bool Sx1262::write_register(uint16_t address, std::span<const uint8_t> data)
     return written;
 }
 
-/**
- * @brief Read one radio register.
- * @param address Register address.
- * @param[out] value Register value, updated only on a successful read.
- * @return true if the SPI read succeeds; false on BUSY timeout or SPI failure.
- */
 bool Sx1262::read_register(uint16_t address, uint8_t& value)
 {
     // ReadRegister: opcode, address MSB, address LSB, NOP, then data.
@@ -781,11 +687,6 @@ bool Sx1262::read_register(uint16_t address, uint8_t& value)
     return true;
 }
 
-/**
- * @brief Request the selected standby oscillator mode.
- * @param mode RC or crystal-oscillator standby.
- * @return true if the command frame is written; false on communication failure.
- */
 bool Sx1262::set_standby(StdbyConfig mode)
 {
     // 0x80 is SetStandby, not GetStatus. GetStatus is 0xC0.
@@ -797,15 +698,6 @@ bool Sx1262::set_standby(StdbyConfig mode)
     return write_command(command);
 }
 
-/**
- * @brief Apply LoRa packet settings and the IQ-polarity register workaround.
- *
- * SX1262 Datasheet:
- * - Section 13.4.3 SetPacketParams
- * - Table 13-51
- * @param payload_length TX payload length or expected implicit RX length.
- * @return true if the command and register update succeed; false otherwise.
- */
 bool Sx1262::set_packet_params(uint8_t payload_length)
 {
     std::array<uint8_t, 7> command{
@@ -827,19 +719,6 @@ bool Sx1262::set_packet_params(uint8_t payload_length)
     return fix_iq_polarity();
 }
 
-/**
- * @brief Enable the selected IRQs and map them to DIO1.
- *
- * DIO2 and DIO3 are left unmapped for possible RF-switch or TCXO control.
- *
- * SX1262 Datasheet:
- * - Section 13.5.1
- * - Table 13-29 (IRQ definitions)
- * - Table 13-31 (command format)
- *
- * @param mask Bit mask of IRQs to enable and route to DIO1.
- * @return true if the command frame is written; false on communication failure.
- */
 bool Sx1262::set_dio_irq(uint16_t mask)
 {
     std::array<uint8_t, 9> command{
@@ -857,15 +736,6 @@ bool Sx1262::set_dio_irq(uint16_t mask)
     return write_command(command);
 }
 
-/**
- * @brief Update the IQ-polarity register bit for the configured LoRa mode.
- *
- * SX1262 Datasheet:
- * - Section 15.4 LoRa Inverted IQ Operation
- * - Register 0x0736, bit 2
- *
- * @return true if the register read and write succeed; false otherwise.
- */
 bool Sx1262::fix_iq_polarity()
 {
     uint8_t value = 0;
@@ -886,15 +756,6 @@ bool Sx1262::fix_iq_polarity()
     return write_register(kRegIqPolarity, data);
 }
 
-/**
- * @brief Update the TX modulation register for the configured bandwidth.
- *
- * SX1262 Datasheet:
- * - Section 15.1 Modulation Quality with 500 kHz LoRa Bandwidth
- * - Register 0x0889, bit 2
- *
- * @return true if the register read and write succeed; false otherwise.
- */
 bool Sx1262::fix_modulation_quality()
 {
     // Datasheet section 15.1. Bit 2 of 0x0889 must be set for LoRa
@@ -918,15 +779,6 @@ bool Sx1262::fix_modulation_quality()
     return write_register(kRegTxModulation, data);
 }
 
-/**
- * @brief Clear the radio IRQ flags selected by a bit mask.
- *
- * SX1262 Datasheet:
- * - Section 13.5.1
- * - Table 13-33 (IRQ clear)
- * @param mask A set bit clears the corresponding IRQ flag.
- * @return true if the command frame is written; false on communication failure.
- */
 bool Sx1262::clear_irq(uint16_t mask)
 {
     std::array<uint8_t, 3> command{
@@ -938,15 +790,6 @@ bool Sx1262::clear_irq(uint16_t mask)
     return write_command(command);
 }
 
-/**
- * @brief Read the radio's current IRQ flags.
- *
- * SX1262 Datasheet:
- * - Section 13.5.1
- * - Table 13-32 (IRQ status)
- * @param[out] irq IRQ bit mask, updated only on a successful SPI read.
- * @return true if the SPI read succeeds; false on BUSY timeout or SPI failure.
- */
 bool Sx1262::get_irq(uint16_t& irq)
 {
     std::array<uint8_t, 3> response{};
@@ -959,11 +802,6 @@ bool Sx1262::get_irq(uint16_t& irq)
     return true;
 }
 
-/**
- * @brief Check the reported chip mode and command status.
- * @return true if the status indicates STDBY_RC without a reported command
- *         timeout or processing/execution error; false otherwise.
- */
 bool Sx1262::in_standby_rc()
 {
     // Status byte: bits 7:4 are the chip mode (0x2 = STDBY_RC) and bits
@@ -980,16 +818,6 @@ bool Sx1262::in_standby_rc()
     return mode == 0x20 && cmd != 0x03 && cmd != 0x04 && cmd != 0x05;
 }
 
-/**
- * @brief Program the stored board and LoRa settings into the radio.
- *
- * Configures the oscillator control, regulator, RF switch, calibration,
- * frequency, PA, buffers, sync word, modulation, packet parameters, and IRQs.
- * Stops at the first failed command or register operation.
- *
- * @return true if all command and register operations succeed; false otherwise.
- * @note This helper does not reset the radio or check the final standby status.
- */
 bool Sx1262::configure()
 {
     // SetStandby(STDBY_RC) first. Calibration and the TCXO command are only
