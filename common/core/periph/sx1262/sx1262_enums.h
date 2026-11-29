@@ -32,21 +32,35 @@ enum class StdbyConfig : uint8_t
     XOSC
 };
 
-// LoRa bandwidth codes from Table 6-2 of the SX1262 datasheet.
+// SetModulationParams LoRa spreading factor codes, datasheet Table 13-47.
+enum class LoRaSpreadingFactor : uint8_t
+{
+    SF5 = 0x05,
+    SF6 = 0x06,
+    SF7 = 0x07,
+    SF8 = 0x08,
+    SF9 = 0x09,
+    SF10 = 0x0A,
+    SF11 = 0x0B,
+    SF12 = 0x0C,
+};
+
+// SetModulationParams LoRa bandwidth codes, datasheet Table 13-48.
 enum class LoRaBandwidth : uint8_t
 {
     KHZ_7 = 0x00,
-    KHZ_10 = 0x01,
-    KHZ_15 = 0x02,
-    KHZ_20 = 0x03,
-    KHZ_31 = 0x04,
-    KHZ_41 = 0x05,
-    KHZ_62 = 0x06,
-    KHZ_125 = 0x07,
-    KHZ_250 = 0x08,
-    KHZ_500 = 0x09,
+    KHZ_10 = 0x08,
+    KHZ_15 = 0x01,
+    KHZ_20 = 0x09,
+    KHZ_31 = 0x02,
+    KHZ_41 = 0x0A,
+    KHZ_62 = 0x03,
+    KHZ_125 = 0x04,
+    KHZ_250 = 0x05,
+    KHZ_500 = 0x06,
 };
 
+// SetModulationParams LoRa coding rate codes (excluding long interleaving), datasheet Table 13-49.
 enum class CodingRate : uint8_t
 {
     CR_4_5 = 0x01,
@@ -55,7 +69,14 @@ enum class CodingRate : uint8_t
     CR_4_8 = 0x04,
 };
 
-// DIO3 voltage while it is used as the TCXO control output.
+// SetModulationParams LoRa low-data-rate optimization, datasheet Table 13-50.
+enum class LoRaLowDataRateOptimize : uint8_t
+{
+    OFF = 0x00,
+    ON = 0x01,
+};
+
+// DIO3 voltage while it is used as the TCXO control output, datasheet Table 13-35.
 enum class TcxoVoltage : uint8_t
 {
     V_1_6 = 0x00,

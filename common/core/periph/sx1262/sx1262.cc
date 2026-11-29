@@ -44,10 +44,18 @@ constexpr uint16_t kIrqTxMask = kIrqTxDone | kIrqTimeout;
 constexpr uint16_t kIrqRxMask =
     kIrqRxDone | kIrqHeaderErr | kIrqCrcErr | kIrqTimeout;
 
-// LoRa bandwidth table (Table 6-2), in Hz, indexed by the datasheet BW code.
+// Bandwidth in Hz (Table 6-2), indexed by the command code (Table 13-48).
 constexpr uint32_t kBandwidthHz[] = {
-    7810, 10420, 15630, 20830, 31250, 41670, 62500, 125000, 250000, 500000,
+    7810, 15630, 31250, 62500, 125000, 250000, 500000, 0, 10420, 20830, 41670,
 };
+
+constexpr uint32_t bandwidth_hz(LBR::LoRaBandwidth bandwidth)
+{
+    const auto code = static_cast<uint8_t>(bandwidth);
+    return code < (sizeof(kBandwidthHz) / sizeof(kBandwidthHz[0]))
+               ? kBandwidthHz[code]
+               : 0;
+}
 
 /**
  * @brief Convert an opcode enum to the byte sent over SPI.
@@ -124,18 +132,25 @@ bool settings_ok(const LBR::Sx1262Settings& value)
     {
         return false;
     }
-    if (value.spreading_factor < 5 || value.spreading_factor > 12)
+    const auto spreading_factor = static_cast<uint8_t>(value.spreading_factor);
+    if (spreading_factor <
+            static_cast<uint8_t>(LBR::LoRaSpreadingFactor::SF5) ||
+        spreading_factor > static_cast<uint8_t>(LBR::LoRaSpreadingFactor::SF12))
     {
         return false;
     }
-    if (static_cast<uint8_t>(value.bandwidth) >
-        static_cast<uint8_t>(LBR::LoRaBandwidth::KHZ_500))
+    if (bandwidth_hz(value.bandwidth) == 0)
     {
         return false;
     }
     const auto coding_rate = static_cast<uint8_t>(value.coding_rate);
     if (coding_rate < static_cast<uint8_t>(LBR::CodingRate::CR_4_5) ||
         coding_rate > static_cast<uint8_t>(LBR::CodingRate::CR_4_8))
+    {
+        return false;
+    }
+    if (value.low_data_rate_optimize != LBR::LoRaLowDataRateOptimize::OFF &&
+        value.low_data_rate_optimize != LBR::LoRaLowDataRateOptimize::ON)
     {
         return false;
     }
@@ -176,23 +191,24 @@ bool settings_ok(const LBR::Sx1262Settings& value)
  */
 bool ldro_required(const LBR::Sx1262Settings& value)
 {
-    // The SX1262 supports spreading factors SF5 through SF12.
-    if (value.spreading_factor < 5 || value.spreading_factor > 12)
+    const auto spreading_factor = static_cast<uint8_t>(value.spreading_factor);
+    if (spreading_factor <
+            static_cast<uint8_t>(LBR::LoRaSpreadingFactor::SF5) ||
+        spreading_factor > static_cast<uint8_t>(LBR::LoRaSpreadingFactor::SF12))
     {
         return false;
     }
 
-    // The enum value is also the datasheet bandwidth-code index in kBandwidthHz.
-    const auto bw = static_cast<uint8_t>(value.bandwidth);
-    if (bw >= (sizeof(kBandwidthHz) / sizeof(kBandwidthHz[0])))
+    const uint32_t bw_hz = bandwidth_hz(value.bandwidth);
+    if (bw_hz == 0)
     {
         return false;
     }
-    const uint64_t symbol_num = uint64_t{1} << value.spreading_factor;
+    const uint64_t symbol_num = uint64_t{1} << spreading_factor;
 
     // Cross-multiply symbol_num / bandwidth >= 1638 / 100000
     // to compare symbol time against 16.38 ms without floating-point math.
-    return symbol_num * 100000u >= uint64_t{kBandwidthHz[bw]} * 1638u;
+    return symbol_num * 100000u >= uint64_t{bw_hz} * 1638u;
 }
 
 /** @brief Frequency-band parameters passed to CalibrateImage. */
@@ -1125,14 +1141,17 @@ bool Sx1262::configure()
     }
 
     // Datasheet Section 13.4.5, Table 13-42 SetModulationParams.
-    const bool ldro =
-        settings.low_data_rate_optimize || ldro_required(settings);
+    const auto ldro =
+        settings.low_data_rate_optimize == LoRaLowDataRateOptimize::ON ||
+                ldro_required(settings)
+            ? LoRaLowDataRateOptimize::ON
+            : LoRaLowDataRateOptimize::OFF;
     std::array<uint8_t, 5> modulation{
         command_byte(Opcode::SET_MODULATION_PARAMS),
-        settings.spreading_factor,
+        static_cast<uint8_t>(settings.spreading_factor),
         static_cast<uint8_t>(settings.bandwidth),
         static_cast<uint8_t>(settings.coding_rate),
-        static_cast<uint8_t>(ldro ? 0x01 : 0x00),
+        static_cast<uint8_t>(ldro),
     };
     if (!write_command(modulation) || !fix_modulation_quality())
     {

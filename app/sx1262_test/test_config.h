@@ -23,7 +23,7 @@ inline Sx1262Settings sx1262_test_settings()
     // dio2_as_rf_switch for the installed module on both firmware images.
     Sx1262Settings settings;
     settings.frequency_hz = 915'000'000;
-    settings.spreading_factor = 7;
+    settings.spreading_factor = LoRaSpreadingFactor::SF7;
     settings.bandwidth = LoRaBandwidth::KHZ_125;
     settings.coding_rate = CodingRate::CR_4_5;
     settings.tx_power_dbm = 10;

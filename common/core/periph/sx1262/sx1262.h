@@ -29,17 +29,16 @@ struct Sx1262Settings
 
     // 5..12. SF9 is the rocket default: longer range than SF7, still a
     // short packet. SF11/SF12 at 125 kHz need low-data-rate optimize.
-    uint8_t spreading_factor = 9;
+    LoRaSpreadingFactor spreading_factor = LoRaSpreadingFactor::SF9;
 
-    // Datasheet LoRa BW code. 125 kHz is KHZ_125 (0x07), not 0x04.
     LoRaBandwidth bandwidth = LoRaBandwidth::KHZ_125;
 
     // 4/5. Raise this only if the link is marginal.
     CodingRate coding_rate = CodingRate::CR_4_5;
 
-    // Explicit override. LDRO is also enabled automatically when symbol time
-    // is equal to or greater than 16.38 ms by ldro_required().
-    bool low_data_rate_optimize = false;
+    // ON forces LDRO; OFF still enables it automatically when symbol time
+    // is equal to or greater than 16.38 ms.
+    LoRaLowDataRateOptimize low_data_rate_optimize = LoRaLowDataRateOptimize::OFF;
 
     // Datasheet default. 8 is the practical minimum. Do not use 65535.
     uint16_t preamble_symbols = 12;
