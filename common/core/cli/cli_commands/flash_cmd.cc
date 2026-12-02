@@ -31,7 +31,7 @@ bool flash_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
 
         if (operation == "-h" || operation == "--help")
         {
-            const std::span<const uint8_t> help = sv_to_span(flashCmd.desc);
+            const std::span<const uint8_t> help = sv_to_span(FlashCmd.desc);
             if (txOut.size() >= help.size())
             {
                 std::copy(help.begin(), help.end(), txOut.begin());
