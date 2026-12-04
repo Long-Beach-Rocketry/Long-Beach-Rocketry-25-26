@@ -74,4 +74,4 @@ TEST(Atmosphere, MatchesUsStandardAtmosphereSheet)
     }
     std::printf("\n");
 
-} // namespace LBR
+}  // namespace LBR

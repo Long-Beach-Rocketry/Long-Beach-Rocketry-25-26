@@ -119,17 +119,18 @@ bool MPC::best_flap_angle_deg(double altitude_m, double velocity_mps,
         }
     }
 
-    const double angle = 0.5 * (low + high);      // bisection's answer, e.g. 13.6
-    const double step = params.flap_step_deg;     // e.g. 3
+    const double angle = 0.5 * (low + high);   // bisection's answer, e.g. 13.6
+    const double step = params.flap_step_deg;  // e.g. 3
     if (step <= 0.0)
     {
-        angle_out = angle;                        // step 0 = old behavior, any angle
+        angle_out = angle;  // step 0 = old behavior, any angle
         return true;
     }
 
     // The step below and above the answer
-    const double below = std::floor(angle / step) * step;            // 12
-    const double above = std::fmin(below + step, AirbrakeDeployedDeg); // 15, never past 30
+    const double below = std::floor(angle / step) * step;  // 12
+    const double above =
+        std::fmin(below + step, AirbrakeDeployedDeg);  // 15, never past 30
 
     // Predict the apogee at both
     double apogee_below = 0.0;
@@ -137,14 +138,15 @@ bool MPC::best_flap_angle_deg(double altitude_m, double velocity_mps,
     if (!predict_apogee_m(altitude_m, velocity_mps, below, apogee_below) ||
         !predict_apogee_m(altitude_m, velocity_mps, above, apogee_above))
     {
-        return false;                             // a prediction failed, retract
+        return false;  // a prediction failed, retract
     }
 
     // Keep whichever lands closer to the target
-    angle_out = std::fabs(apogee_below - target) <= std::fabs(apogee_above - target)
-                   ? below
-                    : above;
+    angle_out =
+        std::fabs(apogee_below - target) <= std::fabs(apogee_above - target)
+            ? below
+            : above;
     return true;
-    }
+}
 
 }  // namespace LBR

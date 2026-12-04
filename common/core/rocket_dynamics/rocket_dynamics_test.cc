@@ -139,4 +139,4 @@ TEST(RocketDynamics, DragMatchesCfdTable)
         EXPECT_LT(std::abs(error), 0.10);
     }
     std::printf("\n");
-} // namespace
+}  // namespace

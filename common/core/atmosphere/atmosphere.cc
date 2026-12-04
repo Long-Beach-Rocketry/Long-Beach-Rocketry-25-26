@@ -16,13 +16,16 @@ static constexpr double SeaLevelPressurePa{101325.0};  // 1 atmosphere
 static constexpr double SeaLevelTemperatureK{288.15};  // 15 C
 
 // Troposphere lapse rate, air gets 0.0065K colder per meter climbed
-static constexpr double LapseRateKPerM{0.0065}; 
+static constexpr double LapseRateKPerM{0.0065};
 
 static constexpr double GravityMps2{9.80665};  // Standard gravity
-static constexpr double MolarMassAirKgPerMol{0.0289644};  // Molar mass of dry air
-static constexpr double UniversalGasConstant{8.31432};  // Universal gas constant
+static constexpr double MolarMassAirKgPerMol{
+    0.0289644};  // Molar mass of dry air
+static constexpr double UniversalGasConstant{
+    8.31432};  // Universal gas constant
 // Specific gas constant for one kilogram of dry air
-static constexpr double SpecificGasConstantAir{UniversalGasConstant / MolarMassAirKgPerMol};
+static constexpr double SpecificGasConstantAir{UniversalGasConstant /
+                                               MolarMassAirKgPerMol};
 
 // Sets how steeply pressure falls as the air cools, barometric formula: g * M / (R * L) = 5.2558
 static constexpr double PressureExponent{
