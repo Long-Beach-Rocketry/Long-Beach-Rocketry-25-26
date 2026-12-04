@@ -11,20 +11,18 @@ namespace
 // {https://ntrs.nasa.gov/api/citations/19770003812/downloads/19770003812.pdf}
 // --------------------------------------------------------------------------------
 
-// Standard day air conditions at sea level, used in standard_atmosphere() for SITL, tests, or backup data
+// Standard day air at sea level, starting point for standard_atmosphere(), for SITL testing or backup data
 static constexpr double SeaLevelPressurePa{101325.0};  // 1 atmosphere
 static constexpr double SeaLevelTemperatureK{288.15};  // 15 C
 
-static constexpr double LapseRateKPerM{0.0065};  // Troposphere lapse rate
+// Troposphere lapse rate, air gets 0.0065K colder per meter climbed
+static constexpr double LapseRateKPerM{0.0065}; 
 
 static constexpr double GravityMps2{9.80665};  // Standard gravity
-static constexpr double MolarMassAirKgPerMol{
-    0.0289644};  // Mean molar mass of dry air
-static constexpr double UniversalGasConstant{
-    8.31432};  // Universal gas constant
-static constexpr double SpecificGasConstantAir{
-    UniversalGasConstant /
-    MolarMassAirKgPerMol};  // Gas constant for dry air per kilogram
+static constexpr double MolarMassAirKgPerMol{0.0289644};  // Molar mass of dry air
+static constexpr double UniversalGasConstant{8.31432};  // Universal gas constant
+// Specific gas constant for one kilogram of dry air
+static constexpr double SpecificGasConstantAir{UniversalGasConstant / MolarMassAirKgPerMol};
 
 // Sets how steeply pressure falls as the air cools, barometric formula: g * M / (R * L) = 5.2558
 static constexpr double PressureExponent{
@@ -70,7 +68,7 @@ double calc_pressure_pa(const AtmosphereConditions& launch_conditions,
            std::pow(temperature, PressureExponent);
 }
 
-// Run both rules 1 and 1, checks the inputs before and results after
+// Run both rules 1 and 2, checks the inputs before and results after
 bool calc_conditions(const AtmosphereConditions& launch_conditions,
                      double altitude_m, AtmosphereConditions& conditions_out)
 {
@@ -81,6 +79,7 @@ bool calc_conditions(const AtmosphereConditions& launch_conditions,
         return false;
     }
 
+    // CHeck altitude and atmosphere conditions are valid numbers
     const AtmosphereConditions conditions{
         .pressure_pa = calc_pressure_pa(launch_conditions, altitude_m),
         .temperature_k = calc_temperature_k(launch_conditions, altitude_m)};

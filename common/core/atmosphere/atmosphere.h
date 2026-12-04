@@ -11,7 +11,7 @@ namespace LBR
 {
 
 /**
- * @brief Pressure and temperature measured at a given altitude
+ * @brief Pressure and temperature measured at one altitude
  */
 struct AtmosphereConditions
 {
@@ -64,4 +64,5 @@ private:
     AtmosphereConditions
         launch_conditions;  // Measured pressure and temperature at launch site
 };
+
 }  // namespace LBR

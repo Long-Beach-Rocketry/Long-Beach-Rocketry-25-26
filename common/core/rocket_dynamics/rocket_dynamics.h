@@ -10,6 +10,7 @@
 namespace LBR
 {
 
+// Airbrake deployment limits in degrees
 constexpr double AirbrakeRetractedDeg{0.0};
 constexpr double AirbrakeDeployedDeg{30.0};
 

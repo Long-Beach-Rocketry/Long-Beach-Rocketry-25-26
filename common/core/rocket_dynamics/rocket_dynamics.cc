@@ -84,7 +84,7 @@ bool RocketDynamicModel::step(const RocketVariables& current,
     const double thrust_x_n = inputs.thrust_n * std::sin(body_angle_rad);
     const double thrust_y_n = inputs.thrust_n * std::cos(body_angle_rad);
 
-    // a = F / m
+    // Acceleration, a = F / m
     next.acceleration_x_mps2 = (thrust_x_n + drag_x_n) / current.mass_kg;
     next.acceleration_y_mps2 =
         (thrust_y_n + drag_y_n) / current.mass_kg - GravityMps2;
@@ -103,6 +103,7 @@ bool RocketDynamicModel::step(const RocketVariables& current,
 
     // Time, t = t + dt
     next.time_s = current.time_s + dt;
+
     // Safety check
     if (!std::isfinite(next.x_m) || !std::isfinite(next.y_m) ||
         !std::isfinite(next.velocity_x_mps) ||

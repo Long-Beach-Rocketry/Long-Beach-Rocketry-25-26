@@ -3,14 +3,24 @@
 
 namespace LBR
 {
-// absort kalman data
+//Altitude and velocity come from the Kalman filter
 
 MPC::MPC(const MPCParams& params_, const Atmosphere& atmosphere_)
     : params{params_}, atmosphere{atmosphere_}
 {
 }
 
-// mathy parts, fill in later
+// -----------------------------------------------------------------------------
+// Predict apogee (AIAA 2024-83924, Eq. 7-9)
+//   Fly a copy of the rocket forward with the flaps held at one angle, no
+//   thrust, straight up, until it stops climbing. Each step:
+//     rho     = atmosphere density at the current altitude
+//     a_y     = -(1/2m) * rho * (n * Cd_flap * A_flap * sin(angle)
+//                                + Cd_body * A_body) * v^2 - g
+//     y_next  = y + v * dt + 1/2 * a_y * dt^2
+//     v_next  = v + a_y * dt
+//   Stop when v <= 0. The altitude there is the predicted apogee.
+// -----------------------------------------------------------------------------
 bool MPC::predict_apogee_m(double altitude_m, double velocity_mps,
                            double flap_angle_deg, double& apogee_out) const
 {
@@ -50,6 +60,17 @@ bool MPC::predict_apogee_m(double altitude_m, double velocity_mps,
     return true;
 }
 
+// -----------------------------------------------------------------------------
+// Best flap angle, bisection search
+//   More flap always means more drag and a lower apogee, so:
+//     1. Retracted still falls short   -> 0 deg, airbrakes can't add height
+//     2. Fully deployed still too high -> 30 deg, use everything we have
+//     3. Otherwise the answer is between, halve the range each iteration:
+//          mid = (low + high) / 2
+//          apogee(mid) > target -> need more drag, low = mid
+//          apogee(mid) < target -> need less drag, high = mid
+//   After n iterations the range is 30 / 2^n deg wide.
+// -----------------------------------------------------------------------------
 bool MPC::best_flap_angle_deg(double altitude_m, double velocity_mps,
                               double& angle_out) const
 {
@@ -98,8 +119,32 @@ bool MPC::best_flap_angle_deg(double altitude_m, double velocity_mps,
         }
     }
 
-    angle_out = 0.5 * (low + high);
+    const double angle = 0.5 * (low + high);      // bisection's answer, e.g. 13.6
+    const double step = params.flap_step_deg;     // e.g. 3
+    if (step <= 0.0)
+    {
+        angle_out = angle;                        // step 0 = old behavior, any angle
+        return true;
+    }
+
+    // The step below and above the answer
+    const double below = std::floor(angle / step) * step;            // 12
+    const double above = std::fmin(below + step, AirbrakeDeployedDeg); // 15, never past 30
+
+    // Predict the apogee at both
+    double apogee_below = 0.0;
+    double apogee_above = 0.0;
+    if (!predict_apogee_m(altitude_m, velocity_mps, below, apogee_below) ||
+        !predict_apogee_m(altitude_m, velocity_mps, above, apogee_above))
+    {
+        return false;                             // a prediction failed, retract
+    }
+
+    // Keep whichever lands closer to the target
+    angle_out = std::fabs(apogee_below - target) <= std::fabs(apogee_above - target)
+                   ? below
+                    : above;
     return true;
-}
+    }
 
 }  // namespace LBR

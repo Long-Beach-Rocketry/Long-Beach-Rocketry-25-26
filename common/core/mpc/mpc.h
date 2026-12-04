@@ -24,6 +24,7 @@ struct MPCParams
     int max_predict_steps{
         2000};                  // Step limit per prediction, 2000 * 0.5 = 100s
     int search_iterations{10};  // 10 halvings, 30 / 2^10 = 0.03 deg accuracy
+    double flap_step_deg{3.0};     // Assume flap angle moves per 3 deg
 };
 
 class MPC
