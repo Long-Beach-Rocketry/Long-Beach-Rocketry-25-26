@@ -61,14 +61,15 @@ sudo mkdir -p /etc/udev/rules.d
 sudo nano /etc/udev/rules.d/99-stlink.rules
 ```
 
-Paste the text in the file
+Paste the text in the file:
 ```text
-ST-LINK v2, v2-1, v3 rules
+# ST-LINK v2, v2-1, v3 rules
 SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="3744", MODE="0666", GROUP="plugdev"
 SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374b", MODE="0666", GROUP="plugdev"
 SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374e", MODE="0666", GROUP="plugdev"
 SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374f", MODE="0666", GROUP="plugdev"
 ```
+For Linux users, remove the `, GROUP="plugdev"` that is at the end of each line.
 Press `ctrl` + `o` to write out, return, `ctr` + `x` to exit.
 
 And then apply the rules by running the command:
