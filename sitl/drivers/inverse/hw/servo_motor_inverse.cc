@@ -19,11 +19,8 @@ ServoMotorInverse::ServoMotorInverse(const ServoMotorInverseParams& params)
 
 bool ServoMotorInverse::get_angle(uint8_t duty_cycle, uint16_t& angle) const
 {
-    if (frequency == 0 || period == 0 ||
-        min_pulse_width >= max_pulse_width ||
-        max_angle == 0 ||
-        max_pulse_width > period ||
-        duty_cycle > 100)
+    if (frequency == 0 || period == 0 || min_pulse_width >= max_pulse_width ||
+        max_angle == 0 || max_pulse_width > period || duty_cycle > 100)
     {
         return false;
     }
@@ -35,8 +32,7 @@ bool ServoMotorInverse::get_angle(uint8_t duty_cycle, uint16_t& angle) const
         (static_cast<uint32_t>(max_pulse_width) * 100U + period / 2U) / period;
 
     // Reject duty cycles outside the configured servo range.
-    if (duty_cycle < min_duty_cycle ||
-        duty_cycle > max_duty_cycle ||
+    if (duty_cycle < min_duty_cycle || duty_cycle > max_duty_cycle ||
         min_duty_cycle >= max_duty_cycle)
     {
         return false;
