@@ -16,14 +16,14 @@ namespace LBR
 
 class ServoMotor;  // Placeholder for your servo driver class
 
-struct AirBrake{
+struct servo{
     static constexpr uint16_t min_angle = 0;
     static constexpr uint16_t max_angle = 30;
     static constexpr uint16_t partition = 5;
 };
 
 
-namespace AirbrakeCmd
+namespace ServoCmd
 {
 
 extern const Cmd ServoCommand;
@@ -42,5 +42,5 @@ void init(ServoMotor* servo);
  */
 bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut);
 
-}  // namespace AirbrakeCmd
+}  // namespace ServoCmd
 }  // namespace LBR

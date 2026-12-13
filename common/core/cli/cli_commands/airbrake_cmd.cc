@@ -6,17 +6,17 @@
  */
 
 #include "airbrake_cmd.h"
-
 #include <cstdio>
 #include <span>
 #include <string_view>
 #include "servo_motor.h"
 #include "string_span.h"
 #include "pwm.h"
+#include "delay.h"
 
 namespace LBR
 {
-namespace AirbrakeCmd
+namespace ServoCmd
 {
 
 // Pseudo object
@@ -27,7 +27,7 @@ void init(ServoMotor* servo_)
     servo = servo_;
 }
 
-static constexpr Airbrake motor; //instantiate struct 
+static constexpr servo motor;  
 
 bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
 {
@@ -57,11 +57,11 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
             if (servo == nullptr)
             {
                 std::snprintf(reinterpret_cast<char*>(txOut.data()),
-                              txOut.size(), "ERROR: airbrake not found!\r\n\n");
+                              txOut.size(), "ERROR: motor not found!\r\n\n");
                 return false;
             }
             //check if servo angle is within range
-            if(angle > min_angle || angle < max_angle){
+            if(angle < min_angle || angle > max_angle){
                 std::snprintf(
                 reinterpret_cast<char*>(txOut.data()), txOut.size(),
                 "ERROR: Servo angle is outside the range\r\n\n");
@@ -70,11 +70,11 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
 
             //check second string and summon servo accordingly 
             switch(angle){
-                case(all): //airbrake all
-
+                case("test"): //airbrake all
+                    // angle <0, 5, 10, 15, 20, 25, 30, 0, 30>
                     for(int i = 0; i <= motor.max_angle; i+= motor.partition){
                         servo->set_angle(i);
-                        delayms(1000);
+                        delayms(500);
                     }
 
                     servo->set_angle(0);
@@ -84,11 +84,14 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
                     servo->set_angle(0);
 
                     break;
-                    
-                case(angle): //airbrake <angle>
-
-                    servo->set_angle(angle);
-                    break;
+                //servo <angle>    
+                case("0"):  servo->set_angle(0); break;
+                case("5"):  servo->set_angle(5); break;
+                case("10"): servo->set_angle(10); break;
+                case("15"): servo->set_angle(15); break;
+                case("20"): servo->set_angle(20); break;
+                case("25"): servo->set_angle(25); break;
+                case("30"): servo->set_angle(30); break;
             }
             std::snprintf(reinterpret_cast<char*>(txOut.data()),
                               txOut.size(), "Airbrakes are working!\r\n\n");
