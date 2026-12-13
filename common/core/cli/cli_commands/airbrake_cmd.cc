@@ -46,7 +46,8 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
         }
     }
 
-    // Check an angle: servo check <angle>
+    // Check an angle: servo check <angle> 
+    // eg: "airbrake test", "airbrake" <angle>
     if (args.argc == 2)
     {
         const std::string_view operation{args.argv[0]};
@@ -74,13 +75,12 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
                     // angle <0, 5, 10, 15, 20, 25, 30, 0, 30>
                     for(int i = 0; i <= motor.max_angle; i+= motor.partition){
                         servo->set_angle(i);
-                        delayms(500);
+                        Utils::DelayMs(500);
                     }
-
                     servo->set_angle(0);
-                    delayms(500);
+                    Utils::DelayMs(500);
                     servo->set_angle(30);
-                    delayms(500);
+                    Utils::DelayMs(500);
                     servo->set_angle(0);
 
                     break;
@@ -94,28 +94,28 @@ bool servo_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
                 case("30"): servo->set_angle(30); break;
             }
             std::snprintf(reinterpret_cast<char*>(txOut.data()),
-                              txOut.size(), "Airbrakes are working!\r\n\n");
+                              txOut.size(), "Servos are working!\r\n\n");
                 return true;
         }
     }
 
     // Incorrect command or argument count
     std::snprintf(reinterpret_cast<char*>(txOut.data()), txOut.size(),
-                  "Usage: airbrake <angle>\r\n"
-                  "       airbrake --help\r\n\n");
+                  "Usage: servo <angle>\r\n"
+                  "       servo --help\r\n\n");
     return false;
 }
 
 const Cmd ServoCommand = {
     .name = "servo",
     .desc =
-        "Usage: airbrake <angle>\r\n\n"
+        "Usage: servo <angle>\r\n\n"
         "Check whether an angle is allowed for the servo.\r\n\n"
         "Options:\r\n"
-        "\tairbrake <angle>\tCheck a requested angle.\r\n"
+        "\tservo <angle>\tCheck a requested angle.\r\n"
         "\t-h, --help\tShow this message.\r\n",
     .invoke = servo_cmd_handler,
     .repeatable = false};
 
-}  // namespace AirbrakeCmd
+}  // namespace ServoCmd
 }  // namespace LBR
