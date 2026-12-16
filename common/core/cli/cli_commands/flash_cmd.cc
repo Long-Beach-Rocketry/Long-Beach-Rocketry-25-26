@@ -65,14 +65,14 @@ bool flash_cmd_handler(const CmdArgs& args, std::span<uint8_t> txOut)
     }
 
     std::snprintf(reinterpret_cast<char*>(txOut.data()), txOut.size(),
-                  "Usage: w25q reset\r\n"
-                  "       w25q --help\r\n\n");
+                  "Usage: flash reset\r\n"
+                  "       flash --help\r\n\n");
     return false;
 }
 
-const Cmd FlashCmd = {.name = "w25q",
+const Cmd flashCmd = {.name = "flash",
                       .desc =
-                          "Usage: w25q reset\r\n\n"
+                          "Usage: flash reset\r\n\n"
                           "Reset the W25Q flash chip.\r\n"
                           "Stored flash data is not erased.\r\n\n"
                           "Options:\r\n"
