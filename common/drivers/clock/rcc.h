@@ -10,33 +10,37 @@
 
 namespace LBR
 {
+
+// Each platform supplies its own peripheral ID types.
+// Rcc uses those types in its interface without depending on platform headers.
+template <typename GpioPortType, typename UartIdType, typename I2cIdType,
+          typename SpiIdType, typename TimIdType, typename CrcIdType>
+
 /**
  * @class Rcc
  * @brief Rcc driver instance
  */
 
-//Enum type prototype
-enum class GpioPort : uint8_t;
-enum class UartId : uint8_t;
-enum class I2cId : uint8_t;
-enum class SpiId : uint8_t;
-enum class TimId : uint8_t;
-enum class CrcId : uint8_t;
-
 class Rcc
 {
 public:
-    virtual bool enable_gpio(GpioPort port) = 0;
+    // Enable the clock for the selected GPIO port.
+    virtual bool enable_gpio(GpioPortType port) = 0;
 
-    virtual bool enable_uart(UartId uart) = 0;
+    // Enable the clock for the selected USART or UART peripheral.
+    virtual bool enable_uart(UartIdType uart) = 0;
 
-    virtual bool enable_i2c(I2cId i2c) = 0;
+    // Enable the clock for the selected I2C peripheral.
+    virtual bool enable_i2c(I2cIdType i2c) = 0;
 
-    virtual bool enable_spi(SpiId spi) = 0;
+    // Enable the clock for the selected SPI peripheral.
+    virtual bool enable_spi(SpiIdType spi) = 0;
 
-    virtual bool enable_tim(TimId tim) = 0;
+    // Enable the clock for the selected timer.
+    virtual bool enable_tim(TimIdType tim) = 0;
 
-    virtual bool enable_crc(CrcId crc) = 0;
+    // Enable the clock for the selected CRC peripheral.
+    virtual bool enable_crc(CrcIdType crc) = 0;
 
     virtual ~Rcc() = default;
 };

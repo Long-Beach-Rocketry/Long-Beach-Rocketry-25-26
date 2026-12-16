@@ -88,7 +88,7 @@ namespace Stmh7
  * @brief Rcc class for Stmh7
  */
 
-class HwRcc : public Rcc
+class HwRcc : public Rcc<GpioPort, UartId, I2cId, SpiId, TimId, CrcId>
 {
 public:
     explicit HwRcc();
@@ -105,7 +105,7 @@ public:
      * @param usart The USART/UART id peripheral which clock to be enabled.
      * @return true if the clock was enabled, false otherwise.
      */
-    bool enable_uart(UartId usart) override;
+    bool enable_uart(UartId uart) override;
 
     /**
      * @brief Enable the clock for the specified I2C peripheral.
