@@ -17,7 +17,7 @@ class W25q;
 namespace FlashCmd
 {
 
-extern const Cmd FlashCmd;
+extern const Cmd flashCmd;
 
 /**
  * @brief Give the W25Q command its flash driver object

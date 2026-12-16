@@ -4,7 +4,7 @@
 #include "cli.h"
 #include "cli_config.h"
 #include "delay.h"
-
+#include "w25q.h"
 using namespace LBR;
 
 uint8_t rxb;
@@ -27,9 +27,12 @@ int main(int argc, char* argv[])
     hw.bno055.run_post(self_test);
     hw.bno055.get_sys_error(sys_error);
 
+    /* Create W25Q obj */
+    W25q flash{hw.spi, hw.cs};
+
 #ifdef STM32H723xx
     cli_init(hw.cli, &hw.usart, hw.led1, hw.led2, hw.led3, &hw.bno055,
-             &hw.bmp390);
+             &hw.bmp390, &flash);
 
 #elif defined(STM32L476xx)
     cli_init(hw.cli, &hw.usart, hw.led1);
