@@ -13,6 +13,9 @@
 namespace LBR
 {
 
+namespace Stmh7
+{
+
 enum class GpioPort : uint8_t
 {
     A = 0,
@@ -81,8 +84,6 @@ enum class CrcId : uint8_t
     Crc = 0
 };
 
-namespace Stmh7
-{
 /**
  * @class HwRcc
  * @brief Rcc class for Stmh7

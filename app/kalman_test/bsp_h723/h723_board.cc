@@ -71,9 +71,9 @@ bool board_init()
     // Enable peripheral clocks
     Stmh7::HwRcc StRcc{};
 
-    ret &= StRcc.enable_gpio(GpioPort::A);
-    ret &= StRcc.enable_gpio(GpioPort::B);
-    ret &= StRcc.enable_i2c(I2cId::I1);
+    ret &= StRcc.enable_gpio(Stmh7::GpioPort::A);
+    ret &= StRcc.enable_gpio(Stmh7::GpioPort::B);
+    ret &= StRcc.enable_i2c(Stmh7::I2cId::I1);
 
     // Configure clock tree for this test.
     ret &= Stmh7::clock.init();
