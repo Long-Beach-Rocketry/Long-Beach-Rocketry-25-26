@@ -141,7 +141,7 @@ Board board{.usart = Stmh7::usart,
             .led2 = Stmh7::ld2,
             .led3 = Stmh7::ld3,
             .bno055 = Stmh7::imu,
-            .bmp390 = Stmh7::baro,
+            .bmp390 = Stmh7::bmp_baro,
             .ms5611 = Stmh7::ms56_baro,
             .cs = Stmh7::chip_select,
             .spi = Stmh7::spi1,
@@ -225,7 +225,8 @@ bool board_init()
     Utils::DelayMs(650);
     Stmh7::imu.init();
 
-    ret &= Stmh7::bmp_baro.init();
+    // Won't be using bmp but its here to uncomment if want to test it
+    // ret &= Stmh7::bmp_baro.init();
     ret &= Stmh7::ms56_baro.init();
 
     // Init SPI pins and CS pin
