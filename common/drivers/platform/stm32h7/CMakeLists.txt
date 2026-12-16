@@ -7,6 +7,7 @@ add_library(hal STATIC
     st_spi.cc
     st_sysclk.cc
     st_timebase.cc
+    st_rcc.cc
 )
 
 target_include_directories(hal PUBLIC

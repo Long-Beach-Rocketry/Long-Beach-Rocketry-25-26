@@ -2,6 +2,7 @@
 #include "board.h"
 #include "st_gpio.h"
 #include "st_i2c.h"
+#include "st_rcc.h"
 #include "st_sysclk.h"
 
 static constexpr uint32_t kSysclkHz{8'000'000};
@@ -68,8 +69,11 @@ bool board_init()
     bool ret = true;
 
     // Enable peripheral clocks
-    RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN | RCC_AHB4ENR_GPIOBEN;
-    RCC->APB1LENR |= RCC_APB1LENR_I2C1EN;
+    Stmh7::HwRcc StRcc{};
+
+    ret &= StRcc.enable_gpio(Stmh7::GpioPort::A);
+    ret &= StRcc.enable_gpio(Stmh7::GpioPort::B);
+    ret &= StRcc.enable_i2c(Stmh7::I2cId::I1);
 
     // Configure clock tree for this test.
     ret &= Stmh7::clock.init();
