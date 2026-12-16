@@ -2,8 +2,8 @@
 #include "board.h"
 #include "st_gpio.h"
 #include "st_i2c.h"
-#include "st_sysclk.h"
 #include "st_rcc.h"
+#include "st_sysclk.h"
 
 static constexpr uint32_t kSysclkHz{8'000'000};
 static constexpr uint32_t kI2cTimingR{0x00303D5B};
