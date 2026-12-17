@@ -16,6 +16,7 @@ target_include_directories(kalman_bsp PUBLIC
   ${CMAKE_SOURCE_DIR}/common/core/periph/bno055
   ${CMAKE_SOURCE_DIR}/common/core/periph/ms561101ba03
   ${CMAKE_SOURCE_DIR}/common/drivers/utils
+  ${CMAKE_SOURCE_DIR}/common/drivers/clock
   ${CMAKE_SOURCE_DIR}/common/core/math
 )
 
