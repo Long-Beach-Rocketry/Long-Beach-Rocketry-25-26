@@ -1,7 +1,9 @@
 #include <array>
 #include "board.h"
+#include "gpio_cs.h"
 #include "st_gpio.h"
 #include "st_i2c.h"
+#include "st_spi.h"
 #include "st_sysclk.h"
 #include "st_usart.h"
 
@@ -17,12 +19,16 @@ namespace Stmh7
 /**
  * @brief GPIO Registry
  * PA0 - IMU reset
+ * PA5 - SPI1 SCK
+ * PA6 - SP1 MISO
  * PB0 - Led
+ * PB5 - SPI1 MOSI
  * PB8 - I2c SCL
  * PB9 - I2c SDA
  * PB14 - Led
  * PD8 - Uart tx
  * PD9 - Uart rx
+ * PD14 - SPI1 CS
  * PE1 - Led
  */
 
@@ -91,6 +97,39 @@ static constexpr uint8_t kMs5611Address{0x77};
 const Ms561101Params barometer_params{i2c, kMs5611Address};
 Ms561101 ms56_baro(barometer_params);
 
+// Configure SPI Pins
+Stmh7::StGpioSettings cs_gpio_settings{GpioMode::GPOUT, GpioOtype::PUSH_PULL,
+                                       GpioOspeed::VERY_HIGH, GpioPupd::NO_PULL,
+                                       0};
+StGpioParams cs_params{cs_gpio_settings, 14, GPIOD};
+HwGpio cs_gpio{cs_params};
+
+Stmh7::StGpioSettings spi_data_settings{
+    Stmh7::GpioMode::ALT_FUNC, Stmh7::GpioOtype::PUSH_PULL,
+    Stmh7::GpioOspeed::VERY_HIGH, Stmh7::GpioPupd::NO_PULL, 5};
+
+Stmh7::StGpioSettings sck_settings{
+    Stmh7::GpioMode::ALT_FUNC, Stmh7::GpioOtype::PUSH_PULL,
+    Stmh7::GpioOspeed::VERY_HIGH, Stmh7::GpioPupd::PULL_DOWN, 5};
+
+Stmh7::StGpioParams sck_params{sck_settings, 5, GPIOA};
+Stmh7::StGpioParams miso_params{spi_data_settings, 6, GPIOA};
+Stmh7::StGpioParams mosi_params{spi_data_settings, 5, GPIOB};
+
+// Make GPIO Spi pins
+HwGpio sck{sck_params};
+HwGpio miso{miso_params};
+HwGpio mosi{mosi_params};
+
+GpioChipSelect chip_select{cs_gpio};
+
+// Make SPI
+Stmh7::StSpiSettings spi_settings{
+    Stmh7::SpiBaudRate::FPCLK_16, Stmh7::SpiBusMode::MODE1,
+    Stmh7::SpiBitOrder::MSB, Stmh7::SpiDataSize::DSIZE8,
+    Stmh7::SpiRxThreshold::FIFO_1};
+HwSpi spi1{SPI1, spi_settings};
+
 }  // namespace Stmh7
 
 CliSettings cli_settings{.promptName = "LBR> ", .usart = &Stmh7::usart};
@@ -104,6 +143,8 @@ Board board{.usart = Stmh7::usart,
             .bno055 = Stmh7::imu,
             .bmp390 = Stmh7::bmp_baro,
             .ms5611 = Stmh7::ms56_baro,
+            .cs = Stmh7::chip_select,
+            .spi = Stmh7::spi1,
             .cli = cli};
 
 bool board_init()
@@ -113,8 +154,32 @@ bool board_init()
 
     // Enable peripheral clocks
     RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN | RCC_AHB4ENR_GPIOBEN |
-                    RCC_AHB4ENR_GPIODEN | RCC_AHB4ENR_GPIOEEN;
+                    RCC_AHB4ENR_GPIODEN | RCC_AHB4ENR_GPIOEEN |
+                    RCC_APB4ENR_SYSCFGEN;
     RCC->APB1LENR |= RCC_APB1LENR_USART3EN | RCC_APB1LENR_I2C1EN;
+    RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+
+    // Reset SPI1 peripheral to clear sticky hardware states
+    RCC->APB2RSTR |= RCC_APB2RSTR_SPI1RST;
+    RCC->APB2RSTR &= ~RCC_APB2RSTR_SPI1RST;
+
+    // Route SPI1/2/3 kernel clock domain to per_ck
+    RCC->D2CCIP1R = (RCC->D2CCIP1R & ~RCC_D2CCIP1R_SPI123SEL_Msk) |
+                    (4 << RCC_D2CCIP1R_SPI123SEL_Pos);
+
+    // Configure power supplies for Direct LDO mode matching option bytes
+    PWR->CR3 = PWR_CR3_LDOEN;
+    (void)PWR->CR3;
+
+    // Set core voltage scaling to VOS1 high-performance mode
+    PWR->D3CR = (PWR->D3CR & ~PWR_D3CR_VOS) | (3 << PWR_D3CR_VOS_Pos);
+    (void)PWR->D3CR;
+
+    // Wait until physical power rails stabilize
+    while (!(PWR->D3CR & PWR_D3CR_VOSRDY))
+    {
+        // Spin here until hardware power rails are fully stable
+    }
 
     // Initialize USART pins and USART
     ret &= Stmh7::ld1.init();
@@ -160,9 +225,20 @@ bool board_init()
     Utils::DelayMs(650);
     Stmh7::imu.init();
 
-    ret &= Stmh7::bmp_baro.init();
+    // Won't be using bmp but its here to uncomment if want to test it
+    // ret &= Stmh7::bmp_baro.init();
     ret &= Stmh7::ms56_baro.init();
 
+    // Init SPI pins and CS pin
+    ret &= Stmh7::miso.init();
+    ret &= Stmh7::mosi.init();
+    ret &= Stmh7::cs_gpio.init();
+
+    // Init SPI periph and check if it was successful
+    ret &= Stmh7::spi1.init();
+
+    // Disable chip select to put flash in standby
+    Stmh7::chip_select.cs_disable();
     ret &= cli.init();
 
     return ret;

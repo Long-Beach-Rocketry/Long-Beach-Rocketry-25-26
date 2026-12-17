@@ -9,8 +9,10 @@
 #include "bno055_imu.h"
 #include "cli.h"
 #include "gpio.h"
+#include "gpio_cs.h"
 #include "ms561101.h"
 #include "ring_buffer.h"
+#include "spi.h"
 #include "sys_clock.h"
 #include "usart.h"
 
@@ -33,6 +35,9 @@ struct Board
     Bno055& bno055;
     Bmp390& bmp390;
     Ms561101& ms5611;
+
+    GpioChipSelect& cs;
+    Spi& spi;
 
     Cli& cli;
 };
