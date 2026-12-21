@@ -250,5 +250,56 @@ bool HwPwm::set_duty_cycle(uint8_t duty_cycle)
     return true;
 }
 
+bool HwPwm::set_duty_cycle(float duty_cycle)
+{
+    // If not enabled
+    if (!(base_addr->CR1 & TIM_CR1_CEN_Msk))
+    {
+        return false;
+    }
+    // If not in range
+    if (duty_cycle < 0 || 100 < duty_cycle)
+    {
+        return false;
+    }
+
+    // Compute according to the formula
+    // duty_cycle = (CCR / ARR) * 100
+    // duty_cycle / 100 = CCR / ARR
+    // duty_cycle * ARR / 100 = CCR
+    float float_ccr = static_cast<float>((kArrVal + 1) * duty_cycle / 100.0f);
+    uint32_t ccr_val = static_cast<uint32_t>(float_ccr + 0.5f);
+    if (ccr_val > kArrVal)
+    {
+        ccr_val = kArrVal;
+    }
+
+    switch (channel)
+    {
+        case PwmChannel::CH1:
+            base_addr->CCR1 = ccr_val;
+            break;
+
+        case PwmChannel::CH2:
+            base_addr->CCR2 = ccr_val;
+            break;
+
+        case PwmChannel::CH3:
+            base_addr->CCR3 = ccr_val;
+            break;
+
+        case PwmChannel::CH4:
+            base_addr->CCR4 = ccr_val;
+            break;
+
+        default:
+            return false;
+    }
+
+    curr_duty_cycle = duty_cycle;
+
+    return true;
+}
+
 }  // namespace Stmh7
 }  // namespace LBR

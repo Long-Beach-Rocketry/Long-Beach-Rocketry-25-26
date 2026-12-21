@@ -52,18 +52,18 @@ bool ServoMotor::init()
     return set_angle(0);
 }
 
-bool ServoMotor::set_angle(uint16_t angle)
+bool ServoMotor::set_angle(float angle)
 {
     if (!initialized)
     {
         return false;
     }
-    if (angle > max_angle)
+    if (angle > max_angle || angle < 0)
     {
         return false;
     }
 
-    const uint8_t duty_cycle = calculate_duty_cycle(angle);
+    const float duty_cycle = calculate_duty_cycle(angle);
 
     if (!pwm.set_duty_cycle(duty_cycle))
     {
@@ -74,21 +74,21 @@ bool ServoMotor::set_angle(uint16_t angle)
     return true;
 }
 
-uint8_t ServoMotor::calculate_duty_cycle(uint16_t angle) const
+float ServoMotor::calculate_duty_cycle(float angle) const
 {
     // Linearly map the angle to a pulse width, then convert it to a
     // duty-cycle percentage: (pulse width / PWM period) * 100.
-    const uint32_t pulse_range = static_cast<uint32_t>(max_pulse_width) -
-                                 static_cast<uint32_t>(min_pulse_width);
+    const float pulse_range = static_cast<float>(max_pulse_width) -
+                              static_cast<float>(min_pulse_width);
 
-    const uint32_t pulse_width = static_cast<uint32_t>(min_pulse_width) +
-                                 (pulse_range * angle) / max_angle;
+    const float pulse_width =
+        static_cast<float>(min_pulse_width) + (pulse_range * angle) / max_angle;
 
-    const uint32_t duty_cycle = (pulse_width * 100U + period / 2U) / period;
+    const float duty_cycle = (pulse_width * 100U + period / 2U) / period;
 
-    return static_cast<uint8_t>(duty_cycle);
+    return duty_cycle;
 }
-uint16_t ServoMotor::get_angle() const
+float ServoMotor::get_angle() const
 {
     return current_angle;
 }

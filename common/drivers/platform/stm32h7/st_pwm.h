@@ -123,6 +123,13 @@ public:
      */
     bool set_duty_cycle(uint8_t duty_cycle) override;
 
+    /**
+     * @brief Sets the ccr value so the percent at which to start measuring
+     * @param duty_cycle value that will be computed to be the new ccr value
+     * @return true if successful, false otherwise
+     */
+    bool set_duty_cycle(float duty_cycle);
+
 private:
     TIM_TypeDef* base_addr;
     PwmChannel channel;

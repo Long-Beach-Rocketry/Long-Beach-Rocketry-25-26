@@ -43,14 +43,14 @@ public:
      * @param angle Desired angle from 0 to max_angle
      * @return true if successful, false otherwise
      */
-    bool set_angle(uint16_t angle);
+    bool set_angle(float angle);
 
     /**
      * @brief Gets the current angle of the servo
      *
      * @return Current angle in degrees
      */
-    uint16_t get_angle() const;
+    float get_angle() const;
 
 private:
     Pwm& pwm;
@@ -59,7 +59,7 @@ private:
     uint16_t max_angle;
     uint32_t frequency;
     uint32_t period;
-    uint16_t current_angle;
+    float current_angle;
     bool initialized = false;
 
     /**
@@ -67,7 +67,7 @@ private:
      * @param angle Servo angle in degrees.
      * @return Duty cycle as a percentage.
      */
-    uint8_t calculate_duty_cycle(uint16_t angle) const;
+    float calculate_duty_cycle(float angle) const;
 };
 
 }  // namespace LBR
