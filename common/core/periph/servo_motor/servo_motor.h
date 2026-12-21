@@ -59,7 +59,7 @@ private:
     uint16_t max_angle;
     uint32_t frequency;
     uint32_t period;
-    uint16_t current_angle;
+    float current_angle;
     bool initialized = false;
 
     /**
